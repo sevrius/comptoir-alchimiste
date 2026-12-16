@@ -1,0 +1,50 @@
+# Le Comptoir de l'Alchimiste en local, sans observabilité
+# (la télémétrie sera branchée sur la stack LGTM du cluster Kubernetes).
+# Démarrage : docker compose up -d --build   puis   http://localhost:8080
+services:
+  postgres:
+    image: postgres:18.7-alpine3.25
+    environment:
+      POSTGRES_USER: ${PGUSER}
+      POSTGRES_PASSWORD: ${PGPASSWORD}      # obligatoire, sinon le conteneur refuse de démarrer
+      POSTGRES_DB: ${PGDATABASE}
+    volumes:
+      - grimoire:/var/lib/postgresql       # Postgres 18+ : monter le dossier parent, pas .../data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER} -d ${PGDATABASE}"]
+      interval: 5s
+      retries: 10
+
+  chaudron:
+    build: ./chaudron
+    image: comptoir-alchimiste/chaudron:1.0   # nom réutilisé par minikube et les manifests
+
+  comptoir:
+    build: ./comptoir
+    image: comptoir-alchimiste/comptoir:1.0   # nom réutilisé par minikube et les manifests
+    environment:
+      PGHOST: postgres
+      PGUSER: ${PGUSER}
+      PGPASSWORD: ${PGPASSWORD}
+      PGDATABASE: ${PGDATABASE}
+      CHAUDRON_URL: http://chaudron:8080
+      OTEL_SDK_DISABLED: "true"            # pas de collecteur en local : sinon erreurs d'export en boucle
+    depends_on:
+      postgres:
+        condition: service_healthy         # attendre que la base réponde vraiment
+      chaudron:
+        condition: service_started
+
+  vitrine:
+    build: ./vitrine
+    image: comptoir-alchimiste/vitrine:1.0   # nom réutilisé par minikube et les manifests
+    ports:
+      - "8080:3000"
+    environment:
+      COMPTOIR_URL: http://comptoir:8000
+      CLIENT_AUTO: "true"
+    depends_on:
+      - comptoir
+
+volumes:
+  grimoire:
