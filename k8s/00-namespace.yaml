@@ -1,0 +1,5 @@
+# À appliquer en premier : tout le reste vit dans ce namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: comptoir

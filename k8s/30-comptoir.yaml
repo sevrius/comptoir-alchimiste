@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: comptoir
+  namespace: comptoir
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: comptoir
+  template:
+    metadata:
+      labels:
+        app: comptoir
+    spec:
+      containers:
+        - name: comptoir
+          image: comptoir-alchimiste/comptoir:1.0      # image chargée avec « minikube image load »
+          imagePullPolicy: Never                     # ne jamais la chercher sur un registre
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: {name: telemetrie}
+            - secretRef: {name: grimoire}      # PGUSER, PGPASSWORD, PGDATABASE
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: comptoir
+            - name: CHAUDRON_URL
+              value: http://chaudron:8080
+            - name: PGHOST
+              value: postgres
+          livenessProbe:
+            httpGet: {path: /sante, port: 8000}
+          readinessProbe:
+            httpGet: {path: /pret, port: 8000}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: comptoir
+  namespace: comptoir
+spec:
+  selector:
+    app: comptoir
+  ports:
+    - port: 8000

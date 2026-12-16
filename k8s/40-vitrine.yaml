@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vitrine
+  namespace: comptoir
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vitrine
+  template:
+    metadata:
+      labels:
+        app: vitrine
+    spec:
+      containers:
+        - name: vitrine
+          image: comptoir-alchimiste/vitrine:1.0      # image chargée avec « minikube image load »
+          imagePullPolicy: Never                     # ne jamais la chercher sur un registre
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: {name: telemetrie}
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: vitrine
+            - name: COMPTOIR_URL
+              value: http://comptoir:8000
+            - name: CLIENT_AUTO
+              value: "true"
+          livenessProbe:
+            httpGet: {path: /sante, port: 3000}
+          readinessProbe:
+            httpGet: {path: /sante, port: 3000}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vitrine
+  namespace: comptoir
+spec:
+  selector:
+    app: vitrine
+  ports:
+    - port: 3000

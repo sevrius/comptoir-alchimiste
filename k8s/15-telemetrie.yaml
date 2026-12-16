@@ -1,0 +1,8 @@
+# Réglages communs : où envoyer la télémétrie (le collecteur de la stack LGTM).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: telemetrie
+  namespace: comptoir
+data:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collecteur.observabilite:4318

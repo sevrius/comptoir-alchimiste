@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaudron
+  namespace: comptoir
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: chaudron
+  template:
+    metadata:
+      labels:
+        app: chaudron
+    spec:
+      containers:
+        - name: chaudron
+          image: comptoir-alchimiste/chaudron:1.0      # image chargée avec « minikube image load »
+          imagePullPolicy: Never                     # ne jamais la chercher sur un registre
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: {name: telemetrie}
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: chaudron
+          livenessProbe:
+            httpGet: {path: /sante, port: 8080}
+          readinessProbe:
+            httpGet: {path: /sante, port: 8080}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaudron
+  namespace: comptoir
+spec:
+  selector:
+    app: chaudron
+  ports:
+    - port: 8080
