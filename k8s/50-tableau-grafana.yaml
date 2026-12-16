@@ -1,0 +1,611 @@
+# Tableau de bord Grafana « en code ».
+# Le conteneur annexe de Grafana (sidecar) charge automatiquement tout ConfigMap
+# portant le label grafana_dashboard=1 (voir observabilite/grafana.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tableau-grafana
+  namespace: comptoir
+  labels:
+    grafana_dashboard: "1"
+data:
+  comptoir.json: |
+    {
+      "uid": "comptoir-alchimiste",
+      "title": "⚗️ Comptoir de l'Alchimiste",
+      "tags": [
+        "comptoir",
+        "tp"
+      ],
+      "timezone": "browser",
+      "editable": true,
+      "refresh": "10s",
+      "schemaVersion": 41,
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "type": "text",
+          "title": "",
+          "options": {
+            "mode": "markdown",
+            "content": "## ⚗️ Le Comptoir de l'Alchimiste\nCe que voit le maître alchimiste : les potions qui sortent, celles qui explosent, et celles qui traînent.\n\n*Traces : Tempo · Logs : Loki · Métriques : Prometheus*"
+          },
+          "transparent": true,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "id": 1
+        },
+        {
+          "type": "stat",
+          "title": "Potions brassées / min",
+          "description": "Potions réussies par minute, tous ingrédients confondus.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(chaudron_potions_brassees_total[5m])) * 60",
+              "refId": "A",
+              "legendFormat": "__auto"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#7a5a00",
+                    "value": null
+                  },
+                  {
+                    "color": "#d9a441",
+                    "value": 10
+                  },
+                  {
+                    "color": "green",
+                    "value": 20
+                  }
+                ]
+              },
+              "decimals": 1
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "justifyMode": "center",
+            "orientation": "auto"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 4,
+            "h": 5
+          },
+          "id": 2
+        },
+        {
+          "type": "stat",
+          "title": "Taux d'explosion",
+          "description": "Part des brassages qui finissent en explosion, sur 5 minutes.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(chaudron_explosions_total[5m])) / (sum(rate(chaudron_potions_brassees_total[5m])) + sum(rate(chaudron_explosions_total[5m])))",
+              "refId": "A",
+              "legendFormat": "__auto"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "#d9a441",
+                    "value": 0.05
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.1
+                  }
+                ]
+              },
+              "decimals": 1
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "justifyMode": "center",
+            "orientation": "auto"
+          },
+          "gridPos": {
+            "x": 10,
+            "y": 0,
+            "w": 5,
+            "h": 5
+          },
+          "id": 3
+        },
+        {
+          "type": "stat",
+          "title": "Commandes sur la dernière heure",
+          "description": "Commandes enregistrées par le comptoir.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(comptoir_potions_commandees_total[1h]))",
+              "refId": "A",
+              "legendFormat": "__auto"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#6b3fa0",
+                    "value": null
+                  }
+                ]
+              },
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "justifyMode": "center",
+            "orientation": "auto"
+          },
+          "gridPos": {
+            "x": 15,
+            "y": 0,
+            "w": 4,
+            "h": 5
+          },
+          "id": 4
+        },
+        {
+          "type": "stat",
+          "title": "Brassage p95",
+          "description": "95 % des brassages durent moins que cette valeur.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(chaudron_brassage_duree_seconds_bucket[5m])))",
+              "refId": "A",
+              "legendFormat": "__auto"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "#d9a441",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 2
+                  }
+                ]
+              },
+              "decimals": 2
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "justifyMode": "center",
+            "orientation": "auto"
+          },
+          "gridPos": {
+            "x": 19,
+            "y": 0,
+            "w": 5,
+            "h": 5
+          },
+          "id": 5
+        },
+        {
+          "type": "timeseries",
+          "title": "🧪 Commandes par potion (par minute)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (potion) (rate(comptoir_potions_commandees_total[5m])) * 60",
+              "refId": "A",
+              "legendFormat": "{{potion}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal"
+                },
+                "lineWidth": 0
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 8
+          },
+          "id": 6
+        },
+        {
+          "type": "piechart",
+          "title": "💥 Explosions par ingrédient (sur la période)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (ingredient) (increase(chaudron_explosions_total[$__range]))",
+              "refId": "A",
+              "legendFormat": "{{ingredient}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "pieType": "donut",
+            "displayLabels": [
+              "name",
+              "value"
+            ],
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "values": [
+                "value"
+              ]
+            },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "tooltip": {
+              "mode": "single"
+            }
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 5,
+            "w": 12,
+            "h": 8
+          },
+          "id": 7
+        },
+        {
+          "type": "timeseries",
+          "title": "🐢 Durée du brassage par ingrédient (p95)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Un ingrédient se détache-t-il des autres ?",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, ingredient) (rate(chaudron_brassage_duree_seconds_bucket[5m])))",
+              "refId": "A",
+              "legendFormat": "{{ingredient}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "color": {
+                "mode": "palette-classic"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 13,
+            "w": 12,
+            "h": 8
+          },
+          "id": 8
+        },
+        {
+          "type": "timeseries",
+          "title": "🌐 Requêtes reçues par service (par seconde)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Sondes /sante et /pret exclues. Le comptoir (Python) publie encore l'ancienne convention HTTP d'OpenTelemetry, d'où deux métriques combinées.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (job) (rate(http_server_request_duration_seconds_count{http_route!~\"/sante|/pret\"}[5m])) or sum by (job) (rate(http_server_duration_milliseconds_count{http_target!~\"/sante|/pret\"}[5m]))",
+              "refId": "A",
+              "legendFormat": "{{job}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 15,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 13,
+            "w": 12,
+            "h": 8
+          },
+          "id": 9
+        },
+        {
+          "type": "logs",
+          "title": "📜 Journal des explosions",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "refId": "A",
+              "expr": "{service_name=~\"chaudron|comptoir\"} |~ \"explos\""
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 21,
+            "w": 12,
+            "h": 10
+          },
+          "id": 10
+        },
+        {
+          "type": "table",
+          "title": "🔎 Brassages les plus lents (cliquer pour ouvrir la trace)",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "tempo",
+                "uid": "tempo"
+              },
+              "refId": "A",
+              "queryType": "traceql",
+              "limit": 20,
+              "tableType": "traces",
+              "query": "{ resource.service.name = \"chaudron\" && name = \"brassage\" && duration > 1s } | select(span.potion.ingredient, span.potion.nom)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 21,
+            "w": 12,
+            "h": 10
+          },
+          "id": 11
+        }
+      ],
+      "templating": {
+        "list": []
+      },
+      "annotations": {
+        "list": []
+      }
+    }
